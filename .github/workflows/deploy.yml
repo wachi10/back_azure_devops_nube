@@ -1,0 +1,35 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    env:
+      IMAGEN: ${{ secrets.ACR_SERVER }}/back_api:${{ github.sha }}
+
+    steps:
+      - name: Bajar código
+        uses: actions/checkout@v4
+
+      - name: Login a ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_SERVER }}
+          username: ${{ secrets.ACR_USER }}
+          password: ${{ secrets.ACR_PASS }}
+
+      - name: Build y push
+        run: |
+          docker build -t $IMAGEN .
+          docker push $IMAGEN
+
+      - name: Deploy a Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.APP_NAME }}
+          publish-profile: ${{ secrets.APP_PROFILE }}
+          images: ${{ env.IMAGEN }}
